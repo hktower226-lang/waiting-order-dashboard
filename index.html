@@ -199,6 +199,10 @@
             line-height: 1.25;
             max-width: 110px;
         }
+        .selection-record{margin-top:5px;padding:5px 6px;border-left:3px solid #15803d;border-radius:4px;background:#effaf1;white-space:normal;overflow-wrap:anywhere}
+        .selection-record strong{display:block;color:#166534;font-size:.72rem}
+        .selection-record span{display:block;color:#1f2937;font-size:.71rem}
+        .selection-record small{display:block;color:#64748b;margin-top:2px;font-size:.65rem}
 
         .notice-box {
             background: #ffffff;
@@ -425,6 +429,35 @@ selectHub(location.hash.slice(1),false);
 
 // ---------------- 1. 대기자 명단 로직 ----------------
 let waitingList = [];
+// 선정 확정 기록만 별도 JSON에서 불러오며, 과거 대기자 기록은 유지합니다.
+let confirmedSelectionResults = [];
+const selectionMemberKey=(branch,name)=>String(branch||'').trim()+'|'+String(name||'').trim();
+function escapeSelectionText(value) {
+    return String(value==null?'':value).replace(/[&<>"']/g,c=>({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+}
+function memberConfirmedSelections(item) {
+    const key=selectionMemberKey(item.branch,item.name);
+    return confirmedSelectionResults.filter(record=>
+        record.status==='확정' &&
+        selectionMemberKey(record.branch,record.name)===key &&
+        (!record.endDateAtSelection||record.endDateAtSelection===item.endDate)
+    ).sort((a,b)=>String(b.confirmedAt||'').localeCompare(String(a.confirmedAt||'')));
+}
+function renderSelectionResults(item) {
+    const records=memberConfirmedSelections(item);
+    if(!records.length)return '';
+    const visible=records.slice(0,3).map(record=>{
+        const kind=record.type==='small'?'소형':record.type==='large'?'대형':'';
+        const title=escapeSelectionText(record.site||'현장명 미기재');
+        const date=escapeSelectionText(record.confirmedAt||'');
+        return '<div class="selection-record"><strong>✓ 이력서 선정 확정</strong>'+
+            '<span>'+title+(kind?' ('+kind+')':'')+'</span>'+
+            (date?'<small>확정일: '+date+'</small>':'')+'</div>';
+    }).join('');
+    return visible+(records.length>3?'<small>외 '+(records.length-3)+'건</small>':'');
+}
 
 function calculatePassedDays(endDateStr) {
     if (!endDateStr) return { text: "-", isFuture: false };
@@ -459,7 +492,7 @@ function renderWaitingTable(data) {
                 <td style="font-weight: 600;">${item.name}</td>
                 <td style="text-align: center;"><span class="badge badge-branch">${item.branch}</span></td>
                 <td style="font-size: 0.72rem; text-align: center;">${item.endDate || '-'}</td>
-                <td class="note-cell">${item.note || '-'}</td>
+                <td class="note-cell">${escapeSelectionText(item.note || '-')}${renderSelectionResults(item)}</td>
                 <td style="font-size: 0.72rem;">${item.company || '-'}</td>
                 <td style="text-align: center;">${item.isSub === 'O' ? '<span class="badge badge-sub">O</span>' : (item.isSub === 'X' ? '<span style="color:#cbd5e1;">X</span>' : '-')}</td>
                 <td style="text-align: center;">${item.isDoc === 'O' ? '<span class="badge badge-doc">O</span>' : '-'}</td>
@@ -479,6 +512,10 @@ function filterWaitingData() {
             item.name.toLowerCase().includes(searchText) ||
             item.branch.toLowerCase().includes(searchText) ||
             (item.note && item.note.toLowerCase().includes(searchText)) ||
+            memberConfirmedSelections(item).some(record=>
+                String(record.site||'').toLowerCase().includes(searchText) ||
+                String(record.type||'').toLowerCase().includes(searchText) ||
+                '선정 확정'.includes(searchText)) ||
             (item.company && item.company.toLowerCase().includes(searchText)) ||
             daysInfo.text.toLowerCase().includes(searchText);
 
@@ -611,6 +648,15 @@ fetch('./data.json?v=' + new Date().getTime())
         renderWaitingTable(waitingList);
     })
     .catch(err => console.error("data.json 로드 실패:", err));
+
+// 선정 확정 내역만 대기자 명단에 연동. 별도 파일이 비어 있으면 기존 명단 그대로 표시.
+fetch('./selection-results.json?v=' + new Date().getTime())
+    .then(response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();})
+    .then(data=>{
+        confirmedSelectionResults=Array.isArray(data)?data:[];
+        filterWaitingData();
+    })
+    .catch(err=>console.warn('선정 이력 로드 실패 (기존 명단은 유지):',err));
 
 // 2. incentive.json 로드
 fetch('./incentive.json?v=' + new Date().getTime())
