@@ -331,7 +331,7 @@
             <button type="button" class="inc-filter-btn" data-filter="소멸">🗂 사용·소멸</button>
         </div>
         <div class="inc-view-summary" id="inc-view-summary" aria-live="polite"></div>
-        <p style="font-size:.72rem;color:#64748b;margin:0 0 7px 2px">※ 잔여: 조합원별 유효 인센티브 합계입니다. 같은 사람의 여러 발생차수에 동일 잔여량이 반복 표시되므로 중복 합산하지 마세요.</p>
+        <p style="font-size:.72rem;color:#64748b;margin:0 0 7px 2px">※ 잔여: 조합원별 유효 인센티브 합계로, 동일 조합원은 첫 번째 표시 행에 한 번만 기재합니다.</p>
         <div class="controls">
             <input type="text" id="incSearchInput" class="search-input" placeholder="성함, 직책, 상태 검색...">
         </div>
@@ -531,12 +531,15 @@ function renderIncentiveTable(data) {
     const escapeHTML = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({
        '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
     }[c]));
+    const shownBalances = new Set();
     tbody.innerHTML = data.map(item => {
         const statusBadge = item.status === '유효'
             ? '<span class="badge badge-active">유효</span>'
             : '<span class="badge badge-expired">소멸</span>';
         const personRemain = personBalances[item.displayName] || 0;
-        const remainingText = personRemain ? personRemain + '%' : '0%';
+        const firstAppearance = !shownBalances.has(item.displayName);
+        if (firstAppearance) shownBalances.add(item.displayName);
+        const remainingText = firstAppearance ? (personRemain ? personRemain + '%' : '0%') : '';
         return '<tr>' +
             '<td style="font-weight:600">' + escapeHTML(item.displayName) + '</td>' +
             '<td>' + escapeHTML(item.role) + '</td>' +
@@ -544,7 +547,7 @@ function renderIncentiveTable(data) {
             '<td style="text-align:center;font-weight:600">' + escapeHTML(item.count) + '</td>' +
             '<td style="font-size:.7rem;text-align:center">' + escapeHTML(item.expireDate) + '</td>' +
             '<td style="text-align:center">' + statusBadge + '</td>' +
-            '<td style="text-align:center;font-weight:600;color:#3b82f6" title="동일 조합원 전체 유효 인센티브 합계 (다른 행과 중복 합산 금지)">' + escapeHTML(remainingText) + '</td>' +
+            '<td style="text-align:center;font-weight:600;color:#3b82f6" title="조합원별 전체 유효 인센티브 합계 (한 사람당 한 번만 표시)">' + escapeHTML(remainingText) + '</td>' +
             '<td class="note-cell">' + escapeHTML(item.note) + '</td></tr>';
     }).join('');
 }
