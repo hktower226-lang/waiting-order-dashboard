@@ -201,6 +201,8 @@
         }
         .selection-record{margin-top:5px;padding:5px 6px;border-left:3px solid #15803d;border-radius:4px;background:#effaf1;white-space:normal;overflow-wrap:anywhere}
         .selection-record strong{display:block;color:#166534;font-size:.72rem}
+        .selection-record.pending{border-left-color:#b45309;background:#fff7ed}
+        .selection-record.pending strong{color:#9a3412}
         .selection-record span{display:block;color:#1f2937;font-size:.71rem}
         .selection-record small{display:block;color:#64748b;margin-top:2px;font-size:.65rem}
 
@@ -429,32 +431,34 @@ selectHub(location.hash.slice(1),false);
 
 // ---------------- 1. 대기자 명단 로직 ----------------
 let waitingList = [];
-// 선정 확정 기록만 별도 JSON에서 불러오며, 과거 대기자 기록은 유지합니다.
-let confirmedSelectionResults = [];
+// 선정예정 안내와 동시에 기록을 표시합니다. 이의신청에 따른 변경·취소도 반영합니다.
+let selectionResults = [];
 const selectionMemberKey=(branch,name)=>String(branch||'').trim()+'|'+String(name||'').trim();
 function escapeSelectionText(value) {
     return String(value==null?'':value).replace(/[&<>"']/g,c=>({
         '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
     }[c]));
 }
-function memberConfirmedSelections(item) {
+function memberSelections(item) {
     const key=selectionMemberKey(item.branch,item.name);
-    return confirmedSelectionResults.filter(record=>
-        record.status==='확정' &&
+    return selectionResults.filter(record=>
+        ['예정','선정','확정'].includes(record.status) &&
         selectionMemberKey(record.branch,record.name)===key &&
         (!record.endDateAtSelection||record.endDateAtSelection===item.endDate)
-    ).sort((a,b)=>String(b.confirmedAt||'').localeCompare(String(a.confirmedAt||'')));
+    ).sort((a,b)=>String(b.announcedAt||b.confirmedAt||'').localeCompare(String(a.announcedAt||a.confirmedAt||'')));
 }
 function renderSelectionResults(item) {
-    const records=memberConfirmedSelections(item);
+    const records=memberSelections(item);
     if(!records.length)return '';
     const visible=records.slice(0,3).map(record=>{
         const kind=record.type==='small'?'소형':record.type==='large'?'대형':'';
         const title=escapeSelectionText(record.site||'현장명 미기재');
-        const date=escapeSelectionText(record.confirmedAt||'');
-        return '<div class="selection-record"><strong>✓ 이력서 선정 확정</strong>'+
+        const date=escapeSelectionText(record.announcedAt||record.confirmedAt||'');
+        const pending=record.status==='예정';
+        const label=pending?'이력서 선정 예정':record.status==='확정'?'이력서 선정 확정':'이력서 선정';
+        return '<div class="selection-record'+(pending?' pending':'')+'"><strong>✓ '+label+'</strong>'+
             '<span>'+title+(kind?' ('+kind+')':'')+'</span>'+
-            (date?'<small>확정일: '+date+'</small>':'')+'</div>';
+            (date?'<small>선정 공지: '+date+'</small>':'')+'</div>';
     }).join('');
     return visible+(records.length>3?'<small>외 '+(records.length-3)+'건</small>':'');
 }
@@ -512,10 +516,10 @@ function filterWaitingData() {
             item.name.toLowerCase().includes(searchText) ||
             item.branch.toLowerCase().includes(searchText) ||
             (item.note && item.note.toLowerCase().includes(searchText)) ||
-            memberConfirmedSelections(item).some(record=>
+            memberSelections(item).some(record=>
                 String(record.site||'').toLowerCase().includes(searchText) ||
                 String(record.type||'').toLowerCase().includes(searchText) ||
-                '선정 확정'.includes(searchText)) ||
+                '이력서 선정 예정 확정'.includes(searchText)) ||
             (item.company && item.company.toLowerCase().includes(searchText)) ||
             daysInfo.text.toLowerCase().includes(searchText);
 
@@ -649,11 +653,11 @@ fetch('./data.json?v=' + new Date().getTime())
     })
     .catch(err => console.error("data.json 로드 실패:", err));
 
-// 선정 확정 내역만 대기자 명단에 연동. 별도 파일이 비어 있으면 기존 명단 그대로 표시.
+// 선정예정 안내와 동시에 기록한 내역을 표시. 취소·이의신청 변경 건은 표시하지 않음.
 fetch('./selection-results.json?v=' + new Date().getTime())
     .then(response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();})
     .then(data=>{
-        confirmedSelectionResults=Array.isArray(data)?data:[];
+        selectionResults=Array.isArray(data)?data:[];
         filterWaitingData();
     })
     .catch(err=>console.warn('선정 이력 로드 실패 (기존 명단은 유지):',err));
