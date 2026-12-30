@@ -225,7 +225,7 @@
         .hub-bar{position:sticky;top:0;z-index:1000;background:var(--bg-color);padding:5px 0 8px}
         .hub-heading{font-size:1.02rem;font-weight:800;color:var(--primary-color);margin:0 0 4px}
         .hub-instruction{font-size:.76rem;color:var(--text-sub);margin:0 0 8px;line-height:1.4}
-        .hub-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+        .hub-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
         .hub-tab{border:1px solid #b5c5e6;background:#fff;color:#1e3a8a;border-radius:8px;min-height:44px;padding:8px 4px;font-size:.82rem;font-weight:750;line-height:1.3;white-space:normal;word-break:keep-all;cursor:pointer}
         .hub-tab.active{background:#1e3a8a;border-color:#1e3a8a;color:#fff}
         .hub-tab:focus-visible,.tab-btn:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
@@ -243,21 +243,16 @@
     <h1 class="hub-heading">경기지역본부 통합현황판</h1>
     <p class="hub-instruction">상단 단추를 누르면 각 현황판을 확인할 수 있습니다.</p>
     <nav class="hub-tabs" role="tablist" aria-label="통합현황판 분류">
-        <button type="button" class="hub-tab active" id="hub-tab-order" role="tab" data-hub-view="order" aria-controls="hub-order" aria-selected="true">대기순번·인센티브</button>
+        <button type="button" class="hub-tab active" id="hub-tab-waiting" role="tab" data-hub-view="waiting" aria-controls="waitingTab" aria-selected="true">대기순번</button>
+        <button type="button" class="hub-tab" id="hub-tab-incentive" role="tab" data-hub-view="incentive" aria-controls="incentiveTab" aria-selected="false">인센티브</button>
         <button type="button" class="hub-tab" id="hub-tab-activity" role="tab" data-hub-view="activity" aria-controls="hub-activity" aria-selected="false">대기자 활동</button>
-        <button type="button" class="hub-tab" id="hub-tab-sites" role="tab" data-hub-view="sites" aria-controls="hub-sites" aria-selected="false">현장별 교섭현황</button>
+        <button type="button" class="hub-tab" id="hub-tab-sites" role="tab" data-hub-view="sites" aria-controls="hub-sites" aria-selected="false" aria-label="현장별 교섭현황">현장현황</button>
     </nav>
 </header>
-<section id="hub-order" class="hub-panel" role="tabpanel" aria-labelledby="hub-tab-order">
+<section id="hub-order" class="hub-panel">
 <div class="container">
-    <!-- 상단 탭 선택 버튼 단추 -->
-    <div class="tab-buttons" role="tablist" aria-label="대기순번 및 인센티브 분류">
-        <button type="button" class="tab-btn active" id="order-tab-waiting" role="tab" data-order-tab="waitingTab" aria-controls="waitingTab" aria-selected="true" onclick="switchTab('waitingTab')">📋 대기자 명단</button>
-        <button type="button" class="tab-btn" id="order-tab-incentive" role="tab" data-order-tab="incentiveTab" aria-controls="incentiveTab" aria-selected="false" onclick="switchTab('incentiveTab')">🎖️ 간부 인센티브</button>
-    </div>
-
     <!-- 1. 대기자 명단 탭 -->
-    <div id="waitingTab" class="tab-content active" role="tabpanel" aria-labelledby="order-tab-waiting">
+    <div id="waitingTab" class="tab-content active" role="tabpanel" aria-labelledby="hub-tab-waiting">
         <div class="header">
             <h1>📋 대기자 명단 현황</h1>
             <div class="stats-summary">
@@ -304,7 +299,7 @@
     </div>
 
     <!-- 2. 간부 인센티브 현황 탭 -->
-    <div id="incentiveTab" class="tab-content" role="tabpanel" aria-labelledby="order-tab-incentive">
+    <div id="incentiveTab" class="tab-content" role="tabpanel" aria-labelledby="hub-tab-incentive" hidden>
         <div class="header">
             <h1>🎖️ 간부 우선 취업권(인센티브) 현황</h1>
             <div class="stats-summary">
@@ -362,55 +357,44 @@
 <script>
 // 탭 전환 기능
 const hubTabs=Array.from(document.querySelectorAll('[data-hub-view]'));
-const orderTabs=Array.from(document.querySelectorAll('[data-order-tab]'));
-const hubViews=['order','activity','sites'];
-function switchTab(tabId, updateHash=true){
-    if(!orderTabs.some(btn=>btn.dataset.orderTab===tabId))tabId='waitingTab';
-    orderTabs.forEach(btn=>{
-        const active=btn.dataset.orderTab===tabId;
-        btn.classList.toggle('active',active);
-        btn.setAttribute('aria-selected',String(active));
-        btn.tabIndex=active?0:-1;
-        document.getElementById(btn.dataset.orderTab).classList.toggle('active',active);
-    });
-    if(updateHash&&!document.getElementById('hub-order').hidden){
-        history.replaceState(null,'',tabId==='incentiveTab'?'#incentive':'#waiting');
-    }
-}
+const hubViews=['waiting','incentive','activity','sites'];
+const hubPanels={waiting:'waitingTab',incentive:'incentiveTab',activity:'hub-activity',sites:'hub-sites'};
 function selectHub(route,updateHash=true){
-    const view=route==='activity'?'activity':route==='sites'?'sites':'order';
+    const view=hubViews.includes(route)?route:'waiting';
+    const embedded=view==='activity'||view==='sites';
     hubTabs.forEach(btn=>{
         const active=btn.dataset.hubView===view;
         btn.classList.toggle('active',active);
         btn.setAttribute('aria-selected',String(active));
         btn.tabIndex=active?0:-1;
-        document.getElementById('hub-'+btn.dataset.hubView).hidden=!active;
     });
-    document.body.classList.toggle('hub-embedded',view!=='order');
-    if(view==='order'){
-        switchTab(route==='incentive'?'incentiveTab':'waitingTab',false);
-    }else{
+    hubViews.forEach(key=>{
+        const panel=document.getElementById(hubPanels[key]);
+        const active=key===view;
+        panel.hidden=!active;
+        if(key==='waiting'||key==='incentive')panel.classList.toggle('active',active);
+    });
+    document.getElementById('hub-order').hidden=embedded;
+    document.body.classList.toggle('hub-embedded',embedded);
+    if(embedded){
         const frame=document.getElementById(view+'-frame');
         if(!frame.getAttribute('src'))frame.setAttribute('src',frame.dataset.src);
     }
     if(updateHash){
-        const hash=view==='order'?(route==='incentive'?'incentive':'waiting'):view;
-        history.replaceState(null,'','#'+hash);
+        history.replaceState(null,'','#'+view);
         window.scrollTo(0,0);
     }
 }
-function onHubKeys(event,tabs,i,activate){
-    if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
-    event.preventDefault();
-    const idx=event.key==='Home'?0:event.key==='End'?tabs.length-1:(i+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
-    tabs[idx].focus();
-    activate(tabs[idx]);
-}
 hubTabs.forEach((btn,i)=>{
-    btn.addEventListener('click',()=>selectHub(btn.dataset.hubView==='order'?'waiting':btn.dataset.hubView));
-    btn.addEventListener('keydown',event=>onHubKeys(event,hubTabs,i,t=>selectHub(t.dataset.hubView==='order'?'waiting':t.dataset.hubView)));
+    btn.addEventListener('click',()=>selectHub(btn.dataset.hubView));
+    btn.addEventListener('keydown',event=>{
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+        event.preventDefault();
+        const idx=event.key==='Home'?0:event.key==='End'?hubTabs.length-1:(i+(event.key==='ArrowRight'?1:-1)+hubTabs.length)%hubTabs.length;
+        hubTabs[idx].focus();
+        selectHub(hubTabs[idx].dataset.hubView);
+    });
 });
-orderTabs.forEach((btn,i)=>btn.addEventListener('keydown',event=>onHubKeys(event,orderTabs,i,t=>switchTab(t.dataset.orderTab))));
 window.addEventListener('hashchange',()=>selectHub(location.hash.slice(1),false));
 selectHub(location.hash.slice(1),false);
 
