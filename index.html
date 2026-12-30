@@ -244,9 +244,9 @@
     <p class="hub-instruction">상단 단추를 누르면 각 현황판을 확인할 수 있습니다.</p>
     <nav class="hub-tabs" role="tablist" aria-label="통합현황판 분류">
         <button type="button" class="hub-tab active" id="hub-tab-waiting" role="tab" data-hub-view="waiting" aria-controls="waitingTab" aria-selected="true">대기순번</button>
-        <button type="button" class="hub-tab" id="hub-tab-incentive" role="tab" data-hub-view="incentive" aria-controls="incentiveTab" aria-selected="false">인센티브</button>
-        <button type="button" class="hub-tab" id="hub-tab-activity" role="tab" data-hub-view="activity" aria-controls="hub-activity" aria-selected="false">대기자 활동</button>
         <button type="button" class="hub-tab" id="hub-tab-sites" role="tab" data-hub-view="sites" aria-controls="hub-sites" aria-selected="false" aria-label="현장별 교섭현황">현장현황</button>
+        <button type="button" class="hub-tab" id="hub-tab-activity" role="tab" data-hub-view="activity" aria-controls="hub-activity" aria-selected="false">대기자 활동</button>
+        <button type="button" class="hub-tab" id="hub-tab-incentive" role="tab" data-hub-view="incentive" aria-controls="incentiveTab" aria-selected="false">인센티브</button>
     </nav>
 </header>
 <section id="hub-order" class="hub-panel">
@@ -357,7 +357,7 @@
 <script>
 // 탭 전환 기능
 const hubTabs=Array.from(document.querySelectorAll('[data-hub-view]'));
-const hubViews=['waiting','incentive','activity','sites'];
+const hubViews=['waiting','sites','activity','incentive'];
 const hubPanels={waiting:'waitingTab',incentive:'incentiveTab',activity:'hub-activity',sites:'hub-sites'};
 function selectHub(route,updateHash=true){
     const view=hubViews.includes(route)?route:'waiting';
