@@ -217,6 +217,22 @@
         .inc-filter-btn.active { background:#1e3a8a; border-color:#1e3a8a; color:white; }
         .inc-view-summary { margin:7px 0; padding:10px 12px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; color:#1e3a8a; font-size:.79rem; font-weight:600; }
 
+
+        /* 2026년 간부 인센티브 잔여량 추이: 보관본 확인일 기준 */
+        .inc-trend { margin-top:12px; background:#fff; padding:13px 11px 12px; border:1px solid var(--border-color); border-radius:9px; }
+        .inc-trend h2 { font-size:.96rem; color:#1e3a8a; margin-bottom:4px; }
+        .inc-trend-desc { font-size:.72rem; color:#64748b; line-height:1.5; margin-bottom:10px; }
+        .inc-trend-grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:3px; align-items:end; }
+        .inc-trend-month { min-width:0; display:flex; flex-direction:column; align-items:center; gap:5px; }
+        .inc-trend-delta { font-size:.65rem; font-weight:700; height:16px; white-space:nowrap; color:#a44330; }
+        .inc-trend-delta.neutral { color:#64748b; }
+        .inc-trend-amount { font-size:.66rem; font-weight:750; color:#1e3a8a; min-height:14px; white-space:nowrap; }
+        .inc-trend-track { height:120px; width:100%; display:flex; align-items:end; justify-content:center; border-bottom:1px solid #cbd5e1; }
+        .inc-trend-bar { width:min(76%,30px); min-height:3px; border-radius:4px 4px 0 0; background:#3b82f6; }
+        .inc-trend-missing { align-self:center; color:#94a3b8; font-size:.7rem; }
+        .inc-trend-label { color:#475569; font-size:.7rem; font-weight:700; white-space:nowrap; }
+        .inc-trend-date { font-size:.62rem; color:#94a3b8; min-height:12px; white-space:nowrap; }
+        @media (max-width:450px){.inc-trend-grid{gap:1px}.inc-trend-delta,.inc-trend-amount{font-size:.55rem}.inc-trend-label{font-size:.63rem}.inc-trend-date{font-size:.55rem}}
         @media (max-width: 600px) {
             body { padding: 4px; }
             th, td { padding: 6px 1px; }
@@ -346,6 +362,12 @@
             • 전임 집행부 배포 자료와 대조 결과 행정적 문서 작성 오류가 통보되었으며, 2025년까지의 내역은 전 집행부 제공 자료에 기반합니다.
             • 2026. 01. 28. 경기지역본부장 박문철 (직인생략)
         </div>
+
+        <section class="inc-trend" aria-label="2026년 인센티브 잔여량 월별 추이">
+            <h2>📊 2026년 인센티브 월별 증감 추이</h2>
+            <p class="inc-trend-desc">보관본 작성일 기준 유효 잔여량(%)과 직전 확인 자료 대비 증감입니다. 자료가 없는 달은 공란으로 두었으며, 여러 달이 지난 경우 증감은 해당 기간 전체 차이입니다.</p>
+            <div id="incTrendGrid" class="inc-trend-grid" role="img" aria-label="2026년 인센티브 보관본 기준 월별 유효잔여량 추이"></div>
+        </section>
     </div>
 </div>
 </section>
@@ -533,6 +555,32 @@ document.querySelectorAll('.inc-filter-btn').forEach(btn => {
 });
 
 
+
+/* 보관본 6개(3~9월) 및 12월 30일 현재 현황판의 확인 수치. 중간 월은 보간하지 않음. */
+const incTrendSnapshots = [
+    {month:3, day:'3/18', value:1950},
+    {month:4, day:'4/24', value:1900},
+    {month:6, day:'6/20', value:1700},
+    {month:7, day:'7/21', value:1700},
+    {month:8, day:'8/24', value:1550},
+    {month:9, day:'9/14', value:1450},
+    {month:12,day:'12/30',value:1250}
+];
+function renderIncTrend() {
+    const currentTotal = incentiveData.filter(x => x.status === '유효').reduce((s,x)=>s+(parseFloat(x.count)||0),0);
+    const previous = incTrendSnapshots.slice(0,-1);
+    const points = [...previous, {...incTrendSnapshots[incTrendSnapshots.length-1],value:currentTotal}];
+    const byMonth = new Map(points.map((x,i)=>[x.month,{...x,delta:i?x.value-points[i-1].value:null,compareTo:i?points[i-1].day:null}]));
+    const maxValue = Math.max(...points.map(x=>x.value),1);
+    document.getElementById('incTrendGrid').innerHTML = Array.from({length:12},(_,idx)=>{
+       const month=idx+1, x=byMonth.get(month);
+       if(!x) return '<div class="inc-trend-month" title="'+month+'월: 확인 자료 없음"><div class="inc-trend-delta"></div><div class="inc-trend-amount">—</div><div class="inc-trend-track"><span class="inc-trend-missing">·</span></div><div class="inc-trend-label">'+month+'월</div><div class="inc-trend-date">—</div></div>';
+       const delta = x.delta===null?'기준':x.delta>0?'+'+x.delta:x.delta===0?'±0':String(x.delta);
+       const tip = month+'월 '+x.day+' 잔여 '+x.value+'%; '+(x.delta===null?'최초 확인':x.compareTo+' 대비 '+delta+'%p');
+       return '<div class="inc-trend-month" title="'+tip+'"><div class="inc-trend-delta '+(x.delta===null||x.delta===0?'neutral':'')+'">'+delta+'</div><div class="inc-trend-amount">'+x.value.toLocaleString()+'</div><div class="inc-trend-track"><div class="inc-trend-bar" style="height:'+Math.max(2,Math.round(x.value/maxValue*100))+'%"></div></div><div class="inc-trend-label">'+month+'월</div><div class="inc-trend-date">'+x.day+'</div></div>';
+    }).join('');
+}
+
 // ---------------- 외부 JSON 로드 ----------------
 // 1. data.json 로드
 fetch('./data.json?v=' + new Date().getTime())
@@ -549,6 +597,7 @@ fetch('./incentive.json?v=' + new Date().getTime())
     .then(data => {
         incentiveData = data;
         filterIncentiveData();
+        renderIncTrend();
     })
     .catch(err => console.error("incentive.json 로드 실패:", err));
 
