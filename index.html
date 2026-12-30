@@ -365,7 +365,7 @@
 
         <section class="inc-trend" aria-label="2026년 인센티브 잔여량 월별 추이">
             <h2>📊 2026년 인센티브 월별 증감 추이</h2>
-            <p class="inc-trend-desc">1·2월은 3월 18일 보관본의 유효 잔여량에 2·3월 소멸 기록을 역산한 참고치(*)입니다. 그 외 수치는 보관본 작성일 기준이며, 자료가 없는 달은 공란으로 표시합니다. 여러 달 간 증감은 확인 시점 간 차이입니다.</p>
+            <p class="inc-trend-desc">1~12월 모두 표시합니다. 변동이 없거나 자료가 없는 달은 직전 확인값을 이월하며, *는 월말 확정 보관본이 아닌 역산·이월·사용기록에 따른 추산치입니다. 그 밖의 달도 표기된 보관본 날짜 기준이며 월말 확정치와 다를 수 있습니다. 증감은 그래프의 직전 월 수치 대비입니다.</p>
             <div id="incTrendGrid" class="inc-trend-grid" role="img" aria-label="2026년 인센티브 보관본 기준 월별 유효잔여량 추이"></div>
         </section>
     </div>
@@ -558,14 +558,17 @@ document.querySelectorAll('.inc-filter-btn').forEach(btn => {
 
 /* 보관본 6개(3~9월) 및 12월 30일 현재 현황판의 확인 수치. 중간 월은 보간하지 않음. */
 const incTrendSnapshots = [
-    {month:1, day:'1월말*', value:2250, estimated:true},
-    {month:2, day:'2월말*', value:2000, estimated:true},
+    {month:1, day:'역산*', value:2250, estimated:true},
+    {month:2, day:'역산*', value:2000, estimated:true},
     {month:3, day:'3/18', value:1950},
     {month:4, day:'4/24', value:1900},
+    {month:5, day:'이월*', value:1900, estimated:true},
     {month:6, day:'6/20', value:1700},
     {month:7, day:'7/21', value:1700},
     {month:8, day:'8/24', value:1550},
     {month:9, day:'9/14', value:1450},
+    {month:10,day:'이월*', value:1450, estimated:true},
+    {month:11,day:'추산*', value:1350, estimated:true},
     {month:12,day:'12/30',value:1250}
 ];
 function renderIncTrend() {
@@ -578,7 +581,7 @@ function renderIncTrend() {
        const month=idx+1, x=byMonth.get(month);
        if(!x) return '<div class="inc-trend-month" title="'+month+'월: 확인 자료 없음"><div class="inc-trend-delta"></div><div class="inc-trend-amount">—</div><div class="inc-trend-track"><span class="inc-trend-missing">·</span></div><div class="inc-trend-label">'+month+'월</div><div class="inc-trend-date">—</div></div>';
        const delta = x.delta===null?'기준':x.delta>0?'+'+x.delta:x.delta===0?'±0':String(x.delta);
-       const tip = month+'월 '+x.day+' 잔여 '+x.value+'%; '+(x.estimated?'보관본에서 역산한 참고치; ':'')+(x.delta===null?'최초 확인':x.compareTo+' 대비 '+delta+'%p');
+       const tip = month+'월 '+x.day+' 잔여 '+x.value+'%; '+(x.estimated?'보관본 월말 확정치가 아닌 역산·이월·추산 참고값; ':'')+(x.delta===null?'최초 확인':x.compareTo+' 대비 '+delta+'%p');
        return '<div class="inc-trend-month" title="'+tip+'"><div class="inc-trend-delta '+(x.delta===null||x.delta===0?'neutral':'')+'">'+delta+'</div><div class="inc-trend-amount">'+x.value.toLocaleString()+'</div><div class="inc-trend-track"><div class="inc-trend-bar" style="height:'+Math.max(2,Math.round(x.value/maxValue*100))+'%"></div></div><div class="inc-trend-label">'+month+'월</div><div class="inc-trend-date">'+x.day+'</div></div>';
     }).join('');
 }
