@@ -8,5 +8,15 @@
     "status": "선정",
     "announcedAt": "2026-12-30",
     "manager": "남성우 부본부장"
+  },
+  {
+    "name": "김준형",
+    "branch": "용인",
+    "endDateAtSelection": "2026-04-18",
+    "rankAtSelection": 31,
+    "site": "평택 고덕 ABC33블럭 우미건설 3호기 (한불타워)",
+    "type": "large",
+    "status": "예정",
+    "announcedAt": "2026-12-31"
   }
 ]
