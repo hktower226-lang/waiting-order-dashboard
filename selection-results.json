@@ -14,10 +14,11 @@
     "branch": "용인",
     "endDateAtSelection": "2026-04-18",
     "rankAtSelection": 31,
-    "site": "평택 고덕 ABC33블럭 우미건설 3호기 (한불타워)",
+    "site": "평택 고덕 ABC33블럭 우미건설 3호기",
     "type": "large",
     "status": "확정",
     "announcedAt": "2026-12-31",
-    "confirmedAt": "2026-12-31"
+    "confirmedAt": "2026-12-31",
+    "rentalCompany": "한불타워"
   }
 ]
