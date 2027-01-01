@@ -453,12 +453,10 @@ function renderSelectionResults(item) {
     const visible=records.slice(0,3).map(record=>{
         const kind=record.type==='small'?'소형':record.type==='large'?'대형':'';
         const title=escapeSelectionText(record.site||'현장명 미기재');
-        const date=escapeSelectionText(record.announcedAt||record.confirmedAt||'');
         const pending=record.status==='예정';
         const label=pending?'이력서 선정 예정':record.status==='확정'?'이력서 선정 확정':'이력서 선정';
         return '<div class="selection-record'+(pending?' pending':'')+'"><strong>✓ '+label+'</strong>'+
-            '<span>'+title+(kind?' ('+kind+')':'')+'</span>'+
-            (date?'<small>선정 공지: '+date+'</small>':'')+'</div>';
+            '<span>'+title+(kind?' ('+kind+')':'')+'</span></div>';
     }).join('');
     return visible+(records.length>3?'<small>외 '+(records.length-3)+'건</small>':'');
 }
